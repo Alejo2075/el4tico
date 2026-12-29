@@ -31,6 +31,6 @@ These are product requirements, enforced in the database where possible.
 ## Screening and storage
 - A model screens written posts for names, addresses, identifiers, military information,
   violence and spam. Anything unclear, and any failure, leaves the post for the editor.
-- A model never publishes rights or strike damage reports.
+- A model never publishes rights or strike damage reports, or anything with a photo.
 - Rights reports are never queued on the device; other drafts are sent only by their author.
 - Private check-in links are not indexed or cached, and can be deleted by their owner.

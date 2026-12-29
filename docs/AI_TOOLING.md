@@ -8,3 +8,4 @@
 | 2026-12-29 | `aws-amplify` skill | Reports table with row level security, feed with tagged cache, sign-in and publishing |
 | 2026-12-29 | `aws-amplify` skill | Data model with row level security, email verification, `service_role` server access and access-rule checks |
 | 2026-12-29 | `aws-amplify` skill, `aws amplifygen3 integration connect bedrock` | Bedrock integration for screening written posts |
+| 2026-12-29 | `aws-amplify` skill, `aws amplifygen3 integration connect s3` | Private photo storage per environment with reviewed uploads |

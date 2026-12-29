@@ -8,6 +8,8 @@ import type { Locale } from "@/i18n/locales";
 import { field, kicker, primary, quiet, secondary } from "@/lib/ui";
 import { loadBackend, useSession } from "@/lib/use-session";
 import { refreshFeed } from "./actions";
+import { compress } from "./compress";
+import { uploadPhoto } from "./photo-actions";
 import {
   categoryGroups,
   hidesLocation,
@@ -116,7 +118,27 @@ export function Composer({ lang, dict, recent }: Props) {
     event.preventDefault();
     const element = event.currentTarget;
     const body = String(new FormData(element).get("body")).trim();
+    const file = new FormData(element).get("photo");
+    let photo: string | null = null;
+    if (file instanceof File && file.size > 0 && category && !hidesLocation(category)) {
+      setBusy(true);
+      try {
+        const form = new FormData();
+        form.set("photo", await compress(file));
+        photo = await uploadPhoto(form);
+      } catch (error) {
+        console.error(error);
+      }
+      setBusy(false);
+      // Keep the draft, so that nothing is sent without the photo by surprise.
+      if (!photo) {
+        (element.elements.namedItem("photo") as HTMLInputElement).value = "";
+        setMessage(text.photoFailed);
+        return;
+      }
+    }
     const sent = await publish({
+      ...(photo ? { photo } : {}),
       category,
       province,
       body,
@@ -242,6 +264,13 @@ export function Composer({ lang, dict, recent }: Props) {
               {text.body}
               <textarea name="body" required minLength={5} maxLength={500} rows={3} className={`${field} text-base`} />
             </label>
+            {!(category && hidesLocation(category)) && (
+              <label className="block text-sm">
+                {text.photo}
+                <input name="photo" type="file" accept="image/*" className={`${field} file:mr-3 file:border-0 file:bg-rule file:text-paper`} />
+                <span className="text-muted">{text.photoHint}</span>
+              </label>
+            )}
             <p className="text-sm text-muted">{text.warning}</p>
             {!(category && hidesLocation(category)) && (
               <button type="button" onClick={position ? () => setPosition(null) : locate} className={quiet}>

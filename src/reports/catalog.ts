@@ -54,7 +54,8 @@ export type Report = {
   likes: number;
   replies: number;
   trust: Trust;
+  photo: string | null;
 };
 
 export const reportColumns =
-  "id, category, body, condition, province, lat, lng, created_at, signature, confirmations, disputes, likes, replies, trust";
+  "id, category, body, condition, province, lat, lng, created_at, signature, confirmations, disputes, likes, replies, trust, photo";

@@ -6,6 +6,7 @@ import { when } from "@/lib/format";
 import { section, quiet, kicker } from "@/lib/ui";
 import { provinces } from "@/reports/catalog";
 import { getReport } from "@/reports/feed";
+import { Photo } from "@/reports/photo";
 import { ReportActions } from "@/reports/report-actions";
 
 async function load(id: string) {
@@ -32,6 +33,7 @@ export default async function ReportPage({ params }: PageProps<"/[lang]/r/[id]">
       ) : (
         <>
           <ReportCard report={report} lang={lang} dict={dict} linked={false} />
+          {report.photo && <Photo id={report.id} label={dict.report.showPhoto} />}
           <ReportActions
             lang={lang}
             dict={dict}

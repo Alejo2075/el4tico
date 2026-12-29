@@ -10,6 +10,7 @@ import { field, kicker, primary, quiet, secondary, section, title } from "@/lib/
 import { loadBackend, useSession } from "@/lib/use-session";
 import { provinces, type Category, type Province } from "@/reports/catalog";
 import { clearQueue } from "@/reports/outbox";
+import { deleteReport } from "@/reports/photo-actions";
 import { deleteAccount } from "./actions";
 
 type Profile = { username: string; xp: number; followers: number };
@@ -101,10 +102,15 @@ export function AccountPanel({ lang, dict }: { lang: Locale; dict: Dictionary })
     setMessage(dict.report.copied);
   }
 
-  async function remove(table: "reports" | "check_ins", column: "id" | "token", value: string | number) {
-    const { error } = await (await loadBackend()).from(table).delete().eq(column, value);
+  async function removeCheckIn(token: string) {
+    const { error } = await (await loadBackend()).from("check_ins").delete().eq("token", token);
     if (error) setMessage(dict.common.error);
     else await reload();
+  }
+
+  async function removeReport(id: number) {
+    if (await deleteReport(id)) await reload();
+    else setMessage(dict.common.error);
   }
 
   async function removeAccount() {
@@ -183,7 +189,7 @@ export function AccountPanel({ lang, dict }: { lang: Locale; dict: Dictionary })
           <p className="mt-3 flex flex-wrap items-center gap-4">
             <span>{data.checkIn.state === "safe" ? text.safe : text.help}</span>
             <button type="button" onClick={copyLink} className={quiet}>{text.copyLink}</button>
-            <button type="button" onClick={() => remove("check_ins", "token", data.checkIn!.token)} className={quiet}>
+            <button type="button" onClick={() => removeCheckIn(data.checkIn!.token)} className={quiet}>
               {text.removeLink}
             </button>
           </p>
@@ -219,7 +225,7 @@ export function AccountPanel({ lang, dict }: { lang: Locale; dict: Dictionary })
                 {report.status !== "published" && (
                   <span className="text-accent">{report.status === "pending" ? text.pending : text.hidden}</span>
                 )}
-                <button type="button" onClick={() => remove("reports", "id", report.id)} className={quiet}>
+                <button type="button" onClick={() => removeReport(report.id)} className={quiet}>
                   {dict.common.delete}
                 </button>
               </p>

@@ -32,6 +32,12 @@ through the `report_feed` view, which derives the trust state.
    they are never published without the editor.
 4. If the model is unavailable, the post stays pending until an editor decides.
 
+## Photos
+One optional photo per report, never on rights reports. The browser redraws it (at most 960 px),
+the server strips any remaining JPEG metadata, allows 5 uploads per hour and stores it in a
+private S3 bucket, one per environment. A report with a photo always waits for the editor.
+`/media/<id>.jpg` serves only photos of published reports, and the app loads one on request.
+
 ## Accounts
 Email and password, 10 characters or more, with email verification, which also stops the
 sign-up form from revealing whether an address has an account. Limits per account: 10 reports
@@ -44,6 +50,6 @@ Editors are rows in `public.editors`, added by the project owner:
 ## Operations
 - The Basic plan pauses a backend after 7 days without use. `.github/workflows/keep-alive.yml`
   requests a page every day; set the repository variable `SITE_URL` to the production URL.
-- Bedrock is billed outside the plan.
+- Bedrock and S3 are billed outside the plan.
 - A new AWS account can have a Bedrock quota of zero. Ask AWS Support to restore the default
   quota for the screening model; until then every written post waits for the editor.

@@ -6,8 +6,9 @@ import { field, kicker, primary, quiet, secondary, section, title } from "@/lib/
 import { loadBackend, useSession } from "@/lib/use-session";
 import { refreshFeed } from "@/reports/actions";
 import type { Category } from "@/reports/catalog";
+import { reviewPhoto } from "@/reports/photo-actions";
 
-type Post = { table: "reports" | "replies"; id: number; body: string | null; category?: Category; status: string; reason?: string };
+type Post = { table: "reports" | "replies"; id: number; body: string | null; category?: Category; status: string; reason?: string; photo?: string | null };
 type Tip = { id: number; kind: string; body: string; source_url: string | null };
 type Data = { editor: boolean; queue: Post[]; live: Post[]; tips: Tip[] };
 
@@ -16,9 +17,9 @@ async function load(): Promise<Data> {
   const editor = await client.from("editors").select("user_id");
   if (!(editor.data as unknown[] | null)?.length) return { editor: false, queue: [], live: [], tips: [] };
   const [reports, replies, live, reasons, tips] = await Promise.all([
-    client.from("reports").select("id, category, body, status").eq("status", "pending").order("created_at").limit(50),
+    client.from("reports").select("id, category, body, status, photo").eq("status", "pending").order("created_at").limit(50),
     client.from("replies").select("id, body, status").eq("status", "pending").order("created_at").limit(50),
-    client.from("reports").select("id, category, body, status").eq("status", "published").order("created_at", { ascending: false }).limit(15),
+    client.from("reports").select("id, category, body, status, photo").eq("status", "published").order("created_at", { ascending: false }).limit(15),
     client.rpc("hold_reasons"),
     client.from("submissions").select("id, kind, body, source_url").order("created_at").limit(50),
   ]);
@@ -42,6 +43,7 @@ export function ReviewPanel({ dict }: { dict: Dictionary }) {
   const { session } = useSession();
   const [data, setData] = useState<Data>();
   const [message, setMessage] = useState("");
+  const [photos, setPhotos] = useState<Record<number, string>>({});
 
   const reload = useCallback(() => load().then(setData), []);
 
@@ -68,6 +70,12 @@ export function ReviewPanel({ dict }: { dict: Dictionary }) {
 
   async function decide(post: Post, status: "published" | "hidden") {
     await done((await loadBackend()).from(post.table).update({ status }).eq("id", post.id));
+  }
+
+  async function show(id: number) {
+    const url = await reviewPhoto(id);
+    if (url) setPhotos((current) => ({ ...current, [id]: url }));
+    else setMessage(dict.common.error);
   }
 
   async function add(table: "alerts" | "officials", event: FormEvent<HTMLFormElement>) {
@@ -104,6 +112,15 @@ export function ReviewPanel({ dict }: { dict: Dictionary }) {
             {post.reason && <span className="text-accent"> · {post.reason}</span>}
           </p>
           <p className="break-words">{post.body ?? "—"}</p>
+          {post.photo &&
+            (photos[post.id] ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={photos[post.id]} alt="" className="mt-2 w-full" />
+            ) : (
+              <button type="button" onClick={() => show(post.id)} className={`${quiet} underline`}>
+                {dict.report.showPhoto}
+              </button>
+            ))}
           <div className="mt-2 flex gap-3">
             {publishable && (
               <button type="button" onClick={() => decide(post, "published")} className={primary}>{text.publish}</button>

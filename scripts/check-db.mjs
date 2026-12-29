@@ -139,6 +139,14 @@ assert.equal(ok(await churn.client.rpc("my_reports")).length, 0);
 assert.equal((await admin.deleteUser({ userId: alice.id })).error, null, "account deletion");
 assert.equal(ok(await feed(anon, quick.id)).length, 0, "posts go with the account");
 
+// Photos
+const pictured = ok(await publish(bob, { category: "water", condition: "out", photo: `photos/${randomUUID()}.jpg` }));
+assert.equal(pictured.status, "pending", "a photo waits for a person");
+const rightsPhoto = ok(await publish(bob, { category: "protest", body: "check photo", photo: `photos/${randomUUID()}.jpg` }));
+assert.equal(ok(await feed(editor.client, rightsPhoto.id))[0].photo, null, "no photos on rights reports");
+refused(await publish(bob, { category: "water", body: "check path", photo: "../secret" }), "photo keys only");
+refused(await bob.client.rpc("take_photo_slot", { who: bob.id }), "only the server spends upload slots");
+
 // Rate limit under parallel requests
 const burst = await signedUpUser();
 const results = await Promise.all(

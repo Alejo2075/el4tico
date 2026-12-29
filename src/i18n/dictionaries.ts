@@ -23,12 +23,12 @@ const es = {
     location: "Añadir ubicación aproximada", locationRemove: "Quitar la ubicación aproximada", locationDenied: "No se pudo obtener la ubicación.",
     sign: "Firmar con mi alias", warning: "No publiques nombres, direcciones ni posiciones o movimientos militares.",
     publish: "Publicar", published: "Publicado.", pending: "Enviado. Saldrá cuando se revise.", queued: "Sin conexión: se publicará cuando vuelva.",
-    limit: "Has publicado muchos reportes. Espera una hora.", waiting: "en espera de conexión", similar: "Ya hay un reporte reciente igual. Confírmalo en vez de repetirlo.",
+    limit: "Has publicado muchos reportes. Espera una hora.", waiting: "en espera de conexión", photo: "Foto (opcional)", photoHint: "Sin caras, matrículas ni militares. Se revisa antes de publicarse.", photoFailed: "No se pudo subir la foto. Puedes publicar sin ella.", similar: "Ya hay un reporte reciente igual. Confírmalo en vez de repetirlo.",
   },
   report: {
     confirm: "Confirmar", dispute: "Disputar", like: "Me gusta", share: "Compartir", sms: "Copiar como SMS", copied: "Copiado.",
     signInToReact: "Entra para confirmar o responder.", own: "No puedes confirmar ni disputar tu propio reporte.",
-    replies: "Respuestas", reply: "Responder", replySent: "Respuesta enviada. Saldrá cuando se revise.", back: "Volver", notFound: "Este reporte no está disponible.",
+    replies: "Respuestas", reply: "Responder", replySent: "Respuesta enviada. Saldrá cuando se revise.", showPhoto: "Ver foto", back: "Volver", notFound: "Este reporte no está disponible.",
   },
   map: { title: "Mapa", all: "Todo", day: "24 horas", week: "7 días", reports: "reportes", empty: "No hay reportes en este filtro.", note: "Las posiciones son aproximadas. No se muestran en reportes de derechos." },
   account: {
@@ -86,12 +86,12 @@ const en: Dictionary = {
     location: "Add approximate location", locationRemove: "Remove approximate location", locationDenied: "Your location is not available.",
     sign: "Sign with my alias", warning: "Do not post names, addresses, or military positions or movements.",
     publish: "Publish", published: "Published.", pending: "Sent. It will appear after review.", queued: "Offline: it will be published when you reconnect.",
-    limit: "You have posted many reports. Wait an hour.", waiting: "waiting for a connection", similar: "There is a recent report like this. Confirm it instead of repeating it.",
+    limit: "You have posted many reports. Wait an hour.", waiting: "waiting for a connection", photo: "Photo (optional)", photoHint: "No faces, plates or military. It is reviewed before publishing.", photoFailed: "The photo could not be uploaded. You can post without it.", similar: "There is a recent report like this. Confirm it instead of repeating it.",
   },
   report: {
     confirm: "Confirm", dispute: "Dispute", like: "Like", share: "Share", sms: "Copy as SMS", copied: "Copied.",
     signInToReact: "Sign in to confirm or reply.", own: "You cannot confirm or dispute your own report.",
-    replies: "Replies", reply: "Reply", replySent: "Reply sent. It will appear after review.", back: "Back", notFound: "This report is not available.",
+    replies: "Replies", reply: "Reply", replySent: "Reply sent. It will appear after review.", showPhoto: "Show photo", back: "Back", notFound: "This report is not available.",
   },
   map: { title: "Map", all: "All", day: "24 hours", week: "7 days", reports: "reports", empty: "No reports match this filter.", note: "Positions are approximate. Rights reports have none." },
   account: {

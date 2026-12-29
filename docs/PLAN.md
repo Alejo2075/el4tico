@@ -14,7 +14,7 @@ Submission deadline: 15 January 2027, 23:59 PT.
 | 8 | Jan 6–7 | "Estoy bien", official alerts | Built |
 | 9 | Jan 7–9 | Profiles, follow, likes, replies, search, notifications | Built |
 | 10 | Jan 9–10 | Daily missions, points, levels | Built |
-| 11 | Jan 10–11 | Photos on Amazon S3 | To do |
+| 11 | Jan 10–11 | Photos on Amazon S3, always reviewed | Built |
 | 12 | Jan 11–12 | Officials registry and private submissions | Built |
 | 13 | Jan 12 | Feature freeze | |
 | 14 | Jan 13–14 | Security, slow network, offline and accessibility testing; zone digest | To do |

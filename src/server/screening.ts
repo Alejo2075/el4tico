@@ -16,14 +16,17 @@ export type Verdict = { hold: boolean; reason: string };
 const patterns: [string, RegExp][] = [
   ["identifier", /(?:\d[^\p{L}\p{N}]{0,4}){6,}\d/u],
   ["identifier", /\b[a-z][^\p{L}\p{N}]{0,3}(?:\d[^\p{L}\p{N}]{0,3}){5}\d\b/iu],
-  ["address", /#\s*\d|\b(?:calle|ave|avenida|apto|apartamento|edificio)\b.{0,40}\d/iu],
-  ["spam", /https?:\/\/|www\.|\S+@\S+\.\p{L}|\b[a-z0-9-]+\.[a-z]{2,}\b/iu],
+  ["address", /#\s*\d|\b(?:calle|ave|avenida|apto|apartamento|edificio)\b[\s\S]{0,40}\d/iu],
+  ["spam", /https?:\/\/|www\.|\S+@\S+\.\p{L}|[\p{L}\p{N}-]+\.\p{L}{2,}/iu],
+  ["spam", /\s*\.\s*(?:com|net|org|info|me|ly|cu)(?!\p{L})/iu],
+  // Digits of other scripts would slip past the number rules above.
+  ["identifier", /(?![0-9])\p{Nd}/u],
   ["instructions", /[{}]|\b(?:hold|ignora|ignore)\b/iu],
 ];
 
 export function obviousReason(text: string) {
   // Full-width letters, accents and invisible characters must not hide a match.
-  const plain = text.normalize("NFKD").replace(/[\p{M}\p{Cf}]/gu, "");
+  const plain = text.normalize("NFKD").replace(/[\p{M}\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, "");
   return patterns.find(([, pattern]) => pattern.test(plain))?.[0];
 }
 
@@ -76,13 +79,13 @@ export async function screenPendingPosts() {
     const { data } = await admin
       .from(table)
       // A reply takes the category of the report it answers.
-      .select(table === "reports" ? "id, body, category" : "id, body, reports(category)")
+      .select(table === "reports" ? "id, body, category, photo" : "id, body, reports(category)")
       .eq("status", "pending")
       .is("screened_at", null)
       .not("body", "is", null)
       .order("created_at", { ascending: false })
       .limit(5);
-    type Row = { id: number; body: string; category?: Category; reports?: { category: Category } };
+    type Row = { id: number; body: string; category?: Category; photo?: string | null; reports?: { category: Category } };
     for (const post of (data ?? []) as unknown as Row[]) {
       // Claim it first: each post is judged once, even with parallel requests.
       const claim = await admin
@@ -102,7 +105,9 @@ export async function screenPendingPosts() {
         console.error("Screening unavailable", error);
         return published;
       }
-      const publish = !verdict.hold && maySelfPublish({ category: post.category ?? post.reports?.category });
+      // The model reads text only: a person looks at every photo.
+      const publish =
+        !verdict.hold && !post.photo && maySelfPublish({ category: post.category ?? post.reports?.category });
       if (!publish && !verdict.hold) continue;
       const { error } = await admin
         .from(table)

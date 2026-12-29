@@ -10,6 +10,7 @@ export type Draft = {
   lat?: number;
   lng?: number;
   signature?: string;
+  photo?: string;
 };
 
 const key = "outbox";
