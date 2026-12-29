@@ -25,6 +25,7 @@ aws amplifygen3 local migration create --description "..."  # new schema change
 aws amplifygen3 local migration apply
 aws amplifygen3 local db lint                               # audit access policies
 npm run lint && npm run typecheck && npm test && npm run build
+npm run check:db                                            # access rules, local backend running
 ```
 
 ## Database

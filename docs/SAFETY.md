@@ -12,6 +12,9 @@ These are product requirements, enforced in the database where possible.
 - Reports cover damage, needs, shelter and safety.
 - No positions or movements of any armed force, and no target suggestions.
 - Official alerts require a cited source.
+- Strike damage reports are reviewed before publishing, because free text can reveal positions.
+- Rights reports (protest, detention, abuse, harassment) are reviewed before publishing, because
+  free text can name people.
 
 ## Detained people
 - A name is published only when a relative or a human rights organization consents or has

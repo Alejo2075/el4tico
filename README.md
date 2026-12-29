@@ -23,6 +23,7 @@ aws amplifygen3 local run
 
 The local backend and the app start together; open the URL it prints.
 Checks: `npm run lint && npm run typecheck && npm test && npm run build`.
+With the local backend running, `npm run check:db` checks the database access rules.
 
 - [Product](docs/PRODUCT.md)
 - [Architecture](docs/ARCHITECTURE.md)
