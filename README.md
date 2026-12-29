@@ -10,7 +10,19 @@ on 28 December 2026, protests, detentions and rights abuses.
 
 Stack: Next.js on AWS Amplify (hosting, Postgres, sign-in) with Amazon Bedrock and Amazon S3.
 
-Status: design stage.
+Status: early development.
+
+## Run it locally
+
+Needs Node.js 22.12+, a current AWS CLI (with `aws amplifygen3`) and Docker.
+
+```sh
+npm install
+aws amplifygen3 local run
+```
+
+The local backend and the app start together; open the URL it prints.
+Checks: `npm run lint && npm run typecheck && npm test && npm run build`.
 
 - [Product](docs/PRODUCT.md)
 - [Architecture](docs/ARCHITECTURE.md)
