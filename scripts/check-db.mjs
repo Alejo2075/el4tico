@@ -79,6 +79,13 @@ assert.equal(ok(await anon.from("replies").select("id").eq("report_id", quick.id
 ok(await editor.client.from("replies").update({ status: "published" }).eq("report_id", quick.id));
 assert.equal(ok(await feed(anon, quick.id))[0].replies, 1);
 
+const unpublished = ok(await publish(alice, { category: "water", body: "check unpublished" }));
+refused(await bob.client.from("replies").insert({ report_id: unpublished.id, body: "too early" }), "no replies before publishing");
+ok(await editor.client.from("reports").update({ status: "hidden" }).eq("id", quick.id));
+assert.equal(ok(await anon.from("replies").select("id").eq("report_id", quick.id)).length, 0, "replies hide with their report");
+refused(await bob.client.from("replies").insert({ report_id: quick.id, body: "after takedown" }), "no replies after takedown");
+ok(await editor.client.from("reports").update({ status: "published" }).eq("id", quick.id));
+
 // Profiles, signatures, follows
 const name = `check_${hex()}`;
 ok(await alice.client.from("profiles").insert({ username: name }));
