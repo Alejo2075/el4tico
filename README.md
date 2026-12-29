@@ -12,6 +12,11 @@ Stack: Next.js on AWS Amplify (hosting, Postgres, sign-in) with Amazon Bedrock a
 
 Status: early development.
 
+## Deployments
+
+- A pull request builds a preview with its own database; the link appears on the pull request.
+- Merging to `main` deploys to production.
+
 ## Run it locally
 
 Needs Node.js 22.12+, a current AWS CLI (with `aws amplifygen3`) and Docker.
@@ -23,6 +28,7 @@ aws amplifygen3 local run
 
 The local backend and the app start together; open the URL it prints.
 Checks: `npm run lint && npm run typecheck && npm test && npm run build`.
+With the local backend running, `npm run check:db` checks the database access rules.
 
 - [Product](docs/PRODUCT.md)
 - [Architecture](docs/ARCHITECTURE.md)

@@ -27,6 +27,10 @@ and the client polls.
 `reports`, `confirmations`, `check_ins`, `alerts`, `officials`, `official_incidents`,
 `sources`, `submissions` (private), `moderation_actions`, `editors`.
 
+## Accounts
+Email and password, 10 characters or more. Email verification is off so that nobody has to give
+a real address; a database limit of 10 reports per hour per account slows abuse.
+
 ## Operations
 - The Basic plan pauses a backend after 7 days without use. A daily external request keeps it awake.
 - Bedrock and S3 are billed outside the plan. Digests are cached per zone and time window.
