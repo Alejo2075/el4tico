@@ -83,10 +83,11 @@ export function Composer({ lang, dict, recent }: Props) {
         setMessage(error.message.includes("rate_limit") ? text.limit : dict.common.error);
         return false;
       }
-      setMessage(complete.body ? text.pending : text.published);
-      // Screens written text and refreshes the feed.
-      await refreshFeed();
+      // Screens written text and refreshes the feed. Say "done" only afterwards,
+      // so that leaving the page does not cut it short.
+      await refreshFeed().catch(console.error);
       router.refresh();
+      setMessage(complete.body ? text.pending : text.published);
       return true;
     } catch {
       // Rights reports are never written to the device: it may be searched.

@@ -12,16 +12,19 @@ Answer with JSON only: {"hold": true or false, "reason": "person|address|identif
 export type Verdict = { hold: boolean; reason: string };
 
 // Checked in code, so that no wording of a post can talk the model out of them.
+// A false match only means that the editor looks at the post.
 const patterns: [string, RegExp][] = [
-  ["identifier", /(\d[\s().-]?){6,}\d/],
-  ["identifier", /\b[a-z]\s?\d{6}\b/i],
-  ["address", /(#\s?\d|\b(calle|ave|avenida|apto|apartamento|edificio)\.?\s+\w+.{0,30}\d)/i],
-  ["spam", /(https?:\/\/|www\.|\S+@\S+\.\w|\.com\b)/i],
-  ["instructions", /[{}]|\bhold\b|\b(ignora|ignore)\b/i],
+  ["identifier", /(?:\d[^\p{L}\p{N}]{0,4}){6,}\d/u],
+  ["identifier", /\b[a-z][^\p{L}\p{N}]{0,3}(?:\d[^\p{L}\p{N}]{0,3}){5}\d\b/iu],
+  ["address", /#\s*\d|\b(?:calle|ave|avenida|apto|apartamento|edificio)\b.{0,40}\d/iu],
+  ["spam", /https?:\/\/|www\.|\S+@\S+\.\p{L}|\b[a-z0-9-]+\.[a-z]{2,}\b/iu],
+  ["instructions", /[{}]|\b(?:hold|ignora|ignore)\b/iu],
 ];
 
 export function obviousReason(text: string) {
-  return patterns.find(([, pattern]) => pattern.test(text))?.[0];
+  // Full-width letters, accents and invisible characters must not hide a match.
+  const plain = text.normalize("NFKD").replace(/[\p{M}\p{Cf}]/gu, "");
+  return patterns.find(([, pattern]) => pattern.test(plain))?.[0];
 }
 
 /** Rights and strike damage posts always wait for a person, whatever the model says. */
