@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { refreshFeed } from "./actions";
 import {
@@ -29,6 +29,14 @@ export function Composer({ composer: text, categories, categoryGroups: groupName
   const [message, setMessage] = useState("");
   const [category, setCategory] = useState<Category | "">("");
   const [position, setPosition] = useState<Position | null>(null);
+  // Changes when the form is cleared, so that a late location answer is ignored.
+  const draft = useRef(0);
+
+  function clearDraft() {
+    draft.current += 1;
+    setCategory("");
+    setPosition(null);
+  }
 
   function errorText(error: { code?: string; status?: number }) {
     if (error.status === 0) return text.errors.offline;
@@ -99,16 +107,17 @@ export function Composer({ composer: text, categories, categoryGroups: groupName
         return;
       }
       element.reset();
-      setCategory("");
-      setPosition(null);
+      clearDraft();
       setMessage(needsReview(chosen) ? text.pending : text.published);
       if (!needsReview(chosen)) await refreshFeed();
     });
   }
 
   function locate() {
+    const asked = draft.current;
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
+        if (asked !== draft.current) return;
         if (!insideCuba(coords.latitude, coords.longitude)) {
           setMessage(text.locationDenied);
           return;
@@ -121,7 +130,13 @@ export function Composer({ composer: text, categories, categoryGroups: groupName
 
   function signOut() {
     void run(async () => {
-      await (await loadBackend()).auth.signOut();
+      const { error } = await (await loadBackend()).auth.signOut();
+      if (error) {
+        // The session is still active: say so instead of showing the sign-in form.
+        setMessage(text.errors.signOut);
+        return;
+      }
+      clearDraft();
       setView("signedOut");
     });
   }
@@ -185,8 +200,12 @@ export function Composer({ composer: text, categories, categoryGroups: groupName
           <p className="text-sm text-muted">{text.warning}</p>
           {category && needsReview(category) && <p className="text-sm text-accent">{text.reviewNotice}</p>}
           {!(category && hidesLocation(category)) && (
-            <button type="button" onClick={locate} className="block text-sm underline">
-              {position ? text.locationAdded : text.location}
+            <button
+              type="button"
+              onClick={position ? () => setPosition(null) : locate}
+              className="block text-sm underline"
+            >
+              {position ? text.locationRemove : text.location}
             </button>
           )}
           <div className="flex justify-between">

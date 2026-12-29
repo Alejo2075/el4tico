@@ -33,7 +33,7 @@ const es = {
     choose: "Elige…",
     body: "¿Qué está pasando?",
     location: "Añadir ubicación aproximada",
-    locationAdded: "Ubicación aproximada añadida",
+    locationRemove: "Quitar la ubicación aproximada",
     locationDenied: "No se pudo obtener la ubicación.",
     warning: "No publiques nombres, direcciones ni posiciones o movimientos militares.",
     reviewNotice: "Este tipo de reporte se revisa antes de publicarse.",
@@ -42,6 +42,7 @@ const es = {
     pending: "Reporte enviado. Se publicará después de revisarlo.",
     errors: {
       offline: "Sin conexión. Inténtalo de nuevo.",
+      signOut: "No se pudo salir. Tu sesión sigue abierta: inténtalo de nuevo.",
       credentials: "Correo o contraseña incorrectos.",
       exists: "Ese correo ya tiene una cuenta.",
       password: "La contraseña es demasiado corta.",
@@ -87,7 +88,7 @@ const en: Dictionary = {
     choose: "Choose…",
     body: "What is happening?",
     location: "Add approximate location",
-    locationAdded: "Approximate location added",
+    locationRemove: "Remove approximate location",
     locationDenied: "Your location is not available.",
     warning: "Do not post names, addresses, or military positions or movements.",
     reviewNotice: "This kind of report is reviewed before it is published.",
@@ -96,6 +97,7 @@ const en: Dictionary = {
     pending: "Report sent. It will be published after review.",
     errors: {
       offline: "You are offline. Try again.",
+      signOut: "Sign out failed. You are still signed in: try again.",
       credentials: "Wrong email or password.",
       exists: "That email already has an account.",
       password: "The password is too short.",
