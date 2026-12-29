@@ -10,7 +10,9 @@ on 28 December 2026, protests, detentions and rights abuses.
 
 Stack: Next.js on AWS Amplify (hosting, Postgres, sign-in) with Amazon Bedrock and Amazon S3.
 
-Status: early development.
+Status: in development. Features: one-tap and written reports, confirmations and trust
+states, a light map, offline drafts, private "I am safe" links, official notices, an
+officials registry with sources, profiles, replies and daily missions.
 
 ## Deployments
 

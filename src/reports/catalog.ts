@@ -33,3 +33,28 @@ export function roundCoordinate(value: number) {
 export function insideCuba(lat: number, lng: number) {
   return lat >= 19 && lat <= 24 && lng >= -86 && lng <= -73;
 }
+
+/** Categories that can be reported with one tap, without text. */
+export const quickCategories = categoryGroups.services;
+
+export type Trust = "unverified" | "confirming" | "high" | "disputed" | "stale";
+
+export type Report = {
+  id: number;
+  category: Category;
+  body: string | null;
+  condition: "out" | "back" | null;
+  province: Province;
+  lat: number | null;
+  lng: number | null;
+  created_at: string;
+  signature: string | null;
+  confirmations: number;
+  disputes: number;
+  likes: number;
+  replies: number;
+  trust: Trust;
+};
+
+export const reportColumns =
+  "id, category, body, condition, province, lat, lng, created_at, signature, confirmations, disputes, likes, replies, trust";
