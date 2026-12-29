@@ -4,3 +4,4 @@
 |---|---|---|
 | 2026-12-29 | `aws agent-toolkit add-skill --skill-name aws-amplify` | Installed `aws-amplify` v3 for Claude Code: `Installed aws-amplify (v3) to Claude Code — ~/.claude/skills.` |
 | 2026-12-29 | `aws-amplify` skill | Project scaffold: `amplify.jsonc`, Next.js adapter, local backend setup |
+| 2026-12-29 | `aws-amplify` skill, `aws amplifygen3 deploy` | First `preview` deployment `w1wccavvrp` |
