@@ -114,6 +114,31 @@ ok(await bob.client.from("submissions").insert({ kind: "tip", body: "check priva
 assert.equal(ok(await bob.client.from("submissions").select("id")).length, 0, "tips are not readable back");
 assert.ok(ok(await editor.client.from("submissions").select("id")).length > 0);
 
+// Privacy and abuse limits
+refused(await anon.from("profiles").select("xp"), "points are private");
+refused(await anon.from("reports").select("hold_reason"), "moderation notes are private");
+refused(await anon.from("reports").select("client_id"), "retry ids are private");
+refused(await editor.client.from("submissions").select("user_id"), "tipsters stay anonymous");
+refused(await alice.client.from("notifications").select("actor"), "who reacted is private");
+ok(await editor.client.rpc("hold_reasons"));
+refused(await bob.client.from("profiles").insert({ username: `check_${hex()}`, province: "nowhere" }), "province list");
+const likes = async () =>
+  ok(await alice.client.from("notifications").select("id").eq("kind", "like").eq("report_id", quick.id)).length;
+for (let i = 0; i < 3; i++) {
+  ok(await bob.client.from("reactions").insert({ report_id: quick.id, kind: "like" }));
+  ok(await bob.client.from("reactions").delete().eq("report_id", quick.id).eq("kind", "like"));
+}
+assert.equal(await likes(), 1, "toggling does not flood the author");
+const churn = await signedUpUser();
+for (let i = 0; i < 10; i++) {
+  const made = ok(await publish(churn, { category: "water", condition: "out" }));
+  ok(await churn.client.from("reports").delete().eq("id", made.id));
+}
+refused(await publish(churn, { category: "water", condition: "out" }), "deleting does not reset the limit");
+assert.equal(ok(await churn.client.rpc("my_reports")).length, 0);
+assert.equal((await admin.deleteUser({ userId: alice.id })).error, null, "account deletion");
+assert.equal(ok(await feed(anon, quick.id)).length, 0, "posts go with the account");
+
 // Rate limit under parallel requests
 const burst = await signedUpUser();
 const results = await Promise.all(
