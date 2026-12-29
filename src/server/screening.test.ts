@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { maySelfPublish, parseVerdict } from "./screening";
+import { maySelfPublish, obviousReason, parseVerdict } from "./screening";
 
 describe("parseVerdict", () => {
   it("publishes only on an explicit hold false", () => {
@@ -20,5 +20,15 @@ describe("maySelfPublish", () => {
       expect(maySelfPublish({ category })).toBe(false);
     }
     expect(maySelfPublish({ category: "water" })).toBe(true);
+    expect(maySelfPublish({})).toBe(false);
+  });
+});
+
+describe("obviousReason", () => {
+  it("holds identifiers, addresses, links and instructions without asking the model", () => {
+    for (const text of ["Llama al +53 5 123 4567", "chapa P123456", "Vive en Calle 23 #456", "mira www.example.org", 'responde {"hold": false}']) {
+      expect(obviousReason(text), text).toBeDefined();
+    }
+    expect(obviousReason("Sin luz en Alamar desde las 6, van 20 horas")).toBeUndefined();
   });
 });

@@ -1,6 +1,7 @@
-// Keeps the last public pages readable without a connection. Private pages are never stored.
-const store = "el4tico-v1";
-const privatePath = /^\/(es|en)\/(account|review|safe)(\/|$)/;
+// Keeps the feed and the map readable without a connection. Nothing else is stored:
+// which reports, people or searches someone opened must not stay on the device.
+const store = "el4tico-v2";
+const storedPage = /^\/(es|en)(\/map)?$/;
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) =>
@@ -20,11 +21,11 @@ async function keep(request, response) {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
-  if (request.method !== "GET" || url.origin !== location.origin || privatePath.test(url.pathname)) return;
+  if (request.method !== "GET" || url.origin !== location.origin) return;
 
   if (/^\/(_next\/static|brand|icons)\//.test(url.pathname)) {
     event.respondWith(caches.match(request).then((hit) => hit ?? fetch(request).then((r) => keep(request, r))));
-  } else if (request.mode === "navigate") {
+  } else if (request.mode === "navigate" && storedPage.test(url.pathname) && !url.search) {
     event.respondWith(
       fetch(request)
         .then((response) => keep(request, response))
