@@ -1,0 +1,7 @@
+node_modules/
+.next/
+.amplify/
+.secrets/
+.env*
+.idea/
+.DS_Store
