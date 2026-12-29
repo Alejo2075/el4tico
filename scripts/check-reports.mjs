@@ -9,14 +9,19 @@ const local = JSON.parse(readFileSync("amplify.local.json", "utf8")).local;
 process.env.AMPLIFY_BACKEND_URL = local.endpoint;
 process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY = "hpk_v1.local";
 
+async function signedUpUser() {
+  const client = createClientFromEnv();
+  const { error } = await client.auth.signUp.email({
+    email: `check-${randomBytes(6).toString("hex")}@example.com`,
+    password: randomBytes(18).toString("base64"),
+    name: "check",
+  });
+  assert.equal(error, null, error?.message);
+  return client;
+}
+
 const anon = createClientFromEnv();
-const user = createClientFromEnv();
-const signUp = await user.auth.signUp.email({
-  email: `check-${randomBytes(6).toString("hex")}@example.com`,
-  password: randomBytes(18).toString("base64"),
-  name: "check",
-});
-assert.equal(signUp.error, null, signUp.error?.message);
+const user = await signedUpUser();
 
 const columns = "id, category, body, province, lat, lng, status, created_at";
 const marker = `check ${randomBytes(6).toString("hex")}`;
@@ -43,5 +48,10 @@ for (let i = 0; i < 12 && !limited; i++) {
   limited = Boolean((await insert(user, { category: "water" })).error);
 }
 assert.ok(limited, "publishing is rate limited");
+
+const burst = await signedUpUser();
+const results = await Promise.all(Array.from({ length: 30 }, () => insert(burst, { category: "water" })));
+const accepted = results.filter((r) => !r.error).length;
+assert.ok(accepted <= 10, `rate limit holds under parallel requests (accepted ${accepted})`);
 
 console.log("report access rules: OK");
