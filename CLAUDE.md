@@ -34,6 +34,7 @@ npm run lint && npm run typecheck && npm test && npm run build
 - Trust states, coordinate rounding and report expiry live in SQL, not only in the client.
 
 ## Code
+- This Next.js version may differ from what you know: check `node_modules/next/dist/docs/`.
 - Server Components by default; client components only for interaction.
 - Integration variables and admin clients stay on the server.
 - Every view handles loading, empty, error and offline.
