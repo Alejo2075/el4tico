@@ -12,14 +12,14 @@ import { reviewPhoto } from "@/reports/photo-actions";
 type Table = "reports" | "replies" | "debates" | "debate_messages";
 type Post = { table: Table; id: number; body: string | null; category?: Category; status: string; reason?: string; photo?: string | null };
 type Tip = { id: number; kind: string; body: string; source_url: string | null };
-type Data = { editor: boolean; queue: Post[]; live: Post[]; reported: Post[]; tips: Tip[] };
+type Data = { editor: boolean; queue: Post[]; live: Post[]; reported: Post[]; debates: Post[]; tips: Tip[] };
 const kinds: Record<string, Table> = { report: "reports", reply: "replies", debate: "debates", message: "debate_messages" };
 
 async function load(): Promise<Data> {
   const client = await loadBackend();
   const editor = await client.from("editors").select("user_id");
-  if (!(editor.data as unknown[] | null)?.length) return { editor: false, queue: [], live: [], reported: [], tips: [] };
-  const [reports, replies, live, reasons, tips, debates, messages, reported] = await Promise.all([
+  if (!(editor.data as unknown[] | null)?.length) return { editor: false, queue: [], live: [], reported: [], debates: [], tips: [] };
+  const [reports, replies, live, reasons, tips, debates, messages, reported, open] = await Promise.all([
     client.from("reports").select("id, category, body, status, photo").eq("status", "pending").order("created_at").limit(50),
     client.from("replies").select("id, body, status").eq("status", "pending").order("created_at").limit(50),
     client.from("reports").select("id, category, body, status, photo").eq("status", "published").order("created_at", { ascending: false }).limit(15),
@@ -28,6 +28,7 @@ async function load(): Promise<Data> {
     client.from("debates").select("id, title, topic, status").eq("status", "pending").order("created_at").limit(50),
     client.from("debate_messages").select("id, body, status").eq("status", "pending").order("created_at").limit(50),
     client.rpc("reported_messages"),
+    client.from("debates").select("id, title, status").eq("status", "published").neq("visibility", "invite").order("created_at", { ascending: false }).limit(15),
   ]);
   const why = (reasons.data ?? []) as { kind: string; id: number; hold_reason: string }[];
   const posts = (rows: unknown, table: Post["table"]) =>
@@ -48,6 +49,10 @@ async function load(): Promise<Data> {
       ...posts(messages.data, "debate_messages"),
     ],
     reported: posts(reported.data, "debate_messages"),
+    debates: posts(
+      ((open.data ?? []) as { id: number; title: string }[]).map((d) => ({ id: d.id, body: d.title, status: "published" })),
+      "debates",
+    ),
     live: posts(live.data, "reports"),
     tips: (tips.data ?? []) as Tip[],
   };
@@ -119,7 +124,7 @@ export function ReviewPanel({ dict }: { dict: Dictionary }) {
     </label>
   );
 
-  const list = (posts: Post[], publishable: boolean) => (
+  const list = (posts: Post[], publishable: boolean, dismissible = false) => (
     <ul className="divide-y divide-rule">
       {posts.map((post) => (
         <li key={`${post.table}-${post.id}`} className="py-3">
@@ -140,6 +145,9 @@ export function ReviewPanel({ dict }: { dict: Dictionary }) {
           <div className="mt-2 flex gap-3">
             {publishable && (
               <button type="button" onClick={() => decide(post, "published")} className={primary}>{text.publish}</button>
+            )}
+            {dismissible && (
+              <button type="button" onClick={async () => done((await loadBackend()).rpc("dismiss_report", { message: post.id }))} className={primary}>{text.dismiss}</button>
             )}
             <button type="button" onClick={() => decide(post, "hidden")} className={secondary}>{text.hide}</button>
           </div>
@@ -178,7 +186,14 @@ export function ReviewPanel({ dict }: { dict: Dictionary }) {
       {data.reported.length > 0 && (
         <section className={section}>
           <h2 className={kicker}>{text.reported}</h2>
-          {list(data.reported, false)}
+          {list(data.reported, false, true)}
+        </section>
+      )}
+
+      {data.debates.length > 0 && (
+        <section className={section}>
+          <h2 className={kicker}>{dict.board.title}</h2>
+          {list(data.debates, false)}
         </section>
       )}
 

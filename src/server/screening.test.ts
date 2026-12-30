@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { maySelfPublish, obviousReason, parseVerdict } from "./screening";
+import { maySelfPublish, maySelfPublishOnBoard, obviousReason, parseVerdict } from "./screening";
 
 describe("parseVerdict", () => {
   it("publishes only on an explicit hold false", () => {
@@ -33,5 +33,20 @@ describe("obviousReason", () => {
       expect(obviousReason(text), text).toBeDefined();
     }
     expect(obviousReason("Sin luz en Alamar desde las 6, van 20 horas")).toBeUndefined();
+  });
+});
+
+describe("board screening", () => {
+  const everyday = parseVerdict('{"hold": false, "reason": "none", "topic": "everyday"}');
+
+  it("publishes only everyday messages", () => {
+    expect(maySelfPublishOnBoard("debate_messages", everyday)).toBe(true);
+    for (const answer of ['{"hold": false}', '{"hold": false, "topic": "sensitive"}', '{"hold": true, "topic": "everyday"}', "nonsense"]) {
+      expect(maySelfPublishOnBoard("debate_messages", parseVerdict(answer))).toBe(false);
+    }
+  });
+
+  it("never publishes a debate title by itself", () => {
+    expect(maySelfPublishOnBoard("debates", everyday)).toBe(false);
   });
 });

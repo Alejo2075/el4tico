@@ -69,7 +69,7 @@ const es = {
     requests: "Piden entrar", approve: "Aceptar", remove: "Sacar", ban: "Bloquear", close: "Cerrar debate ya", people: "Participantes", limit: "Has llegado al límite. Espera un rato.",
   },
   review: {
-    reported: "Mensajes denunciados", debate: "Debate", message: "Mensaje de debate", title: "Revisión", denied: "Esta página es solo para editores.", empty: "No hay nada pendiente.", publish: "Publicar", hide: "Ocultar",
+    reported: "Mensajes denunciados", dismiss: "Descartar denuncia", debate: "Debate", message: "Mensaje de debate", title: "Revisión", denied: "Esta página es solo para editores.", empty: "No hay nada pendiente.", publish: "Publicar", hide: "Ocultar",
     alerts: "Nuevo aviso oficial", alertTitle: "Título", alertBody: "Texto", official: "Nueva ficha de funcionario",
     fullName: "Nombre", role: "Cargo", institution: "Institución", allegation: "Qué se alega", allegedBy: "Quién lo alega", url: "Fuente (https)", add: "Guardar", tips: "Envíos privados",
   },
@@ -146,7 +146,7 @@ const en: Dictionary = {
     requests: "Asking to join", approve: "Accept", remove: "Remove", ban: "Block", close: "Close debate now", people: "Participants", limit: "You reached the limit. Wait a while.",
   },
   review: {
-    reported: "Reported messages", debate: "Debate", message: "Debate message", title: "Review", denied: "This page is for editors only.", empty: "Nothing is waiting.", publish: "Publish", hide: "Hide",
+    reported: "Reported messages", dismiss: "Dismiss report", debate: "Debate", message: "Debate message", title: "Review", denied: "This page is for editors only.", empty: "Nothing is waiting.", publish: "Publish", hide: "Hide",
     alerts: "New official notice", alertTitle: "Title", alertBody: "Text", official: "New official entry",
     fullName: "Name", role: "Position", institution: "Institution", allegation: "What is alleged", allegedBy: "Who alleges it", url: "Source (https)", add: "Save", tips: "Private submissions",
   },
