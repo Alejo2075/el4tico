@@ -162,6 +162,89 @@ const results = await Promise.all(
 const accepted = results.filter((r) => !r.error).length;
 assert.ok(accepted <= 10, `rate limit (accepted ${accepted})`);
 
+// Board: debates that close
+const person = async () => {
+  const user = await signedUpUser();
+  user.name = `check_${hex()}`;
+  ok(await user.client.from("profiles").insert({ username: user.name }));
+  return user;
+};
+const [host, guest, outsider] = [await person(), await person(), await person()];
+const open = async (visibility) =>
+  ok(await host.client.rpc("create_debate", { title: `check ${visibility}`, topic: "", visibility, hours: 24 }));
+const seen = async (client, id) => ok(await client.from("debates").select("id").eq("id", id)).length;
+const texts = async (client, id) => ok(await client.from("debate_messages").select("body").eq("debate_id", id)).map((m) => m.body);
+const join = (user, debate, link) => user.client.rpc("join_debate", { debate, link });
+const say = (user, debate_id, body) => user.client.from("debate_messages").insert({ debate_id, body });
+
+refused(await anon.rpc("create_debate", { title: "check anon", topic: "", visibility: "public", hours: 24 }), "anon opens");
+refused(await bob.client.rpc("create_debate", { title: "check alias", topic: "", visibility: "public", hours: 24 }), "alias needed");
+refused(await host.client.rpc("create_debate", { title: "check forever", topic: "", visibility: "public", hours: 9999 }), "debates close");
+
+const open1 = await open("public");
+assert.equal(await seen(anon, open1), 0, "a public title waits for review");
+refused(await join(guest, open1), "not joinable before review");
+ok(await editor.client.from("debates").update({ status: "published" }).eq("id", open1));
+assert.equal(await seen(anon, open1), 1);
+refused(await say(guest, open1, "not a member yet"), "join before writing");
+assert.equal(ok(await join(guest, open1)), "member");
+ok(await say(guest, open1, "check public message"));
+assert.deepEqual(await texts(anon, open1), [], "public messages wait for review");
+ok(await editor.client.from("debate_messages").update({ status: "published" }).eq("debate_id", open1));
+assert.deepEqual(await texts(anon, open1), ["check public message"]);
+assert.equal(ok(await anon.from("debates").select("members, messages").eq("id", open1))[0].messages, 1);
+refused(await anon.from("debates").select("host_id"), "host ids are private");
+refused(await anon.from("debate_messages").select("author_id"), "message authors are only aliases");
+refused(await host.client.from("debate_members").select("*"), "memberships are not readable directly");
+refused(await host.client.from("debate_links").select("*"), "links are not readable directly");
+
+const asked = await open("request");
+ok(await editor.client.from("debates").update({ status: "published" }).eq("id", asked));
+assert.equal(ok(await join(guest, asked)), "requested");
+refused(await say(guest, asked, "still waiting"), "requests cannot write");
+ok(await say(host, asked, "check closed message"));
+assert.deepEqual(await texts(guest.client, asked), [], "requests cannot read");
+assert.deepEqual(await texts(anon, asked), []);
+assert.deepEqual(await texts(editor.client, asked), [], "the editor does not read closed debates");
+refused(await guest.client.rpc("decide_member", { debate: asked, username: guest.name, decision: "approve" }), "host only");
+refused(await guest.client.rpc("debate_link", { debate: asked }), "host only link");
+assert.deepEqual(ok(await guest.client.rpc("debate_people", { debate: asked })), []);
+ok(await host.client.rpc("decide_member", { debate: asked, username: guest.name, decision: "approve" }));
+assert.deepEqual(await texts(guest.client, asked), ["check closed message"]);
+const flagged = ok(await guest.client.from("debate_messages").select("id").eq("debate_id", asked))[0].id;
+ok(await guest.client.rpc("report_message", { message: flagged }));
+assert.ok(ok(await editor.client.rpc("reported_messages")).some((m) => m.id === flagged), "reports reach the editor");
+ok(await host.client.rpc("decide_member", { debate: asked, username: guest.name, decision: "ban" }));
+assert.deepEqual(await texts(guest.client, asked), [], "banned members read nothing");
+refused(await join(guest, asked), "banned members stay out");
+ok(await guest.client.rpc("leave_debate", { debate: asked }));
+refused(await join(guest, asked), "leaving does not lift a ban");
+
+const hidden = await open("invite");
+assert.equal(await seen(anon, hidden), 0);
+assert.equal(await seen(outsider.client, hidden), 0, "invitation debates are not listed");
+assert.equal(await seen(editor.client, hidden), 0, "nor shown to the editor");
+refused(await join(outsider, hidden), "no entry without invitation");
+refused(await join(outsider, hidden, randomUUID()), "no entry with a wrong link");
+const invitation = ok(await host.client.rpc("debate_link", { debate: hidden }));
+assert.equal(ok(await anon.rpc("debate_by_link", { link: invitation }))[0].id, hidden);
+ok(await host.client.rpc("invite_to_debate", { debate: hidden, username: guest.name }));
+assert.equal(await seen(guest.client, hidden), 1, "invited people see it");
+refused(await say(guest, hidden, "not accepted"), "invitations are accepted first");
+assert.equal(ok(await join(guest, hidden)), "member");
+const fresh = ok(await host.client.rpc("debate_link", { debate: hidden, renew: true }));
+refused(await join(outsider, hidden, invitation), "a revoked link is useless");
+assert.equal(ok(await join(outsider, hidden, fresh)), "member");
+ok(await host.client.rpc("close_debate", { debate: hidden }));
+refused(await say(guest, hidden, "after closing"), "closed debates take no messages");
+refused(await join(await person(), hidden, fresh), "closed debates take nobody");
+assert.ok(ok(await host.client.rpc("my_debates")).some((d) => d.id === hidden && d.hosting));
+assert.equal((await admin.deleteUser({ userId: host.id })).error, null);
+assert.equal(await seen(anon, open1), 0, "debates go with their host");
+
+// Free posts
+assert.equal(ok(await publish(bob, { category: "general", body: "check general post" })).status, "pending");
+
 // Local test data: leave no officials entry behind.
 sql("delete from public.officials where full_name = 'Check Person'");
 console.log("database access rules: OK");

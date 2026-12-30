@@ -1,7 +1,7 @@
-// Keeps the feed and the map readable without a connection. Nothing else is stored:
+// Keeps the feed, the map and the list of public debates readable without a connection. Nothing else is stored:
 // which reports, people or searches someone opened must not stay on the device.
-const store = "el4tico-v2";
-const storedPage = /^\/(es|en)(\/map)?$/;
+const store = "el4tico-v3";
+const storedPage = /^\/(es|en)(\/map|\/board)?$/;
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) =>

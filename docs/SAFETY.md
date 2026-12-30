@@ -28,6 +28,15 @@ These are product requirements, enforced in the database where possible.
 - Entries say what was alleged and by whom. They do not declare guilt.
 - Every entry has a correction and removal request.
 
+## Debates
+- Titles and messages that the public can see are screened like any post.
+- Request and invitation debates are between their members: messages appear at once. The editor
+  cannot read them, except a message that a member reports. Invitation debates are not shown to
+  the editor at all.
+- Debates require an alias, never a name or email.
+- Closed debates stop being readable after a week and are deleted when the next one is opened.
+- The app does not claim end-to-end encryption: whoever runs the database could read them.
+
 ## Screening and storage
 - A model screens written posts for names, addresses, identifiers, military information,
   violence and spam. Anything unclear, and any failure, leaves the post for the editor.

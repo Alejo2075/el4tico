@@ -75,18 +75,28 @@ export async function screenPendingPosts() {
   const bedrock = new BedrockRuntimeClient({ region, credentials: fromNodeProviderChain(), maxAttempts: 1 });
   let published = 0;
 
-  for (const table of ["reports", "replies"] as const) {
+  // What to read of each kind of pending post.
+  const queues = {
+    reports: "id, body, category, photo",
+    // A reply takes the category of the report it answers.
+    replies: "id, body, reports(category)",
+    debates: "id, title, topic",
+    // Only public debates hold messages for review.
+    debate_messages: "id, body",
+  } as const;
+  for (const table of Object.keys(queues) as (keyof typeof queues)[]) {
     const { data } = await admin
       .from(table)
-      // A reply takes the category of the report it answers.
-      .select(table === "reports" ? "id, body, category, photo" : "id, body, reports(category)")
+      .select(queues[table])
       .eq("status", "pending")
       .is("screened_at", null)
-      .not("body", "is", null)
       .order("created_at", { ascending: false })
       .limit(5);
-    type Row = { id: number; body: string; category?: Category; photo?: string | null; reports?: { category: Category } };
+    type Row = { id: number; body?: string | null; title?: string; topic?: string; category?: Category; photo?: string | null; reports?: { category: Category } };
     for (const post of (data ?? []) as unknown as Row[]) {
+      const text = post.body ?? [post.title, post.topic].filter(Boolean).join("\n");
+      // A post without words waits for a person.
+      if (!text) continue;
       // Claim it first: each post is judged once, even with parallel requests.
       const claim = await admin
         .from(table)
@@ -97,17 +107,19 @@ export async function screenPendingPosts() {
         .select("id");
       if (!claim.data?.length) continue;
 
-      const reason = obviousReason(post.body);
+      const reason = obviousReason(text);
       let verdict: Verdict;
       try {
-        verdict = reason ? { hold: true, reason } : await judge(bedrock, post.body);
+        verdict = reason ? { hold: true, reason } : await judge(bedrock, text);
       } catch (error) {
         console.error("Screening unavailable", error);
         return published;
       }
       // The model reads text only: a person looks at every photo.
+      // Debates have no category; reports and replies must be of one that allows it.
+      const board = table === "debates" || table === "debate_messages";
       const publish =
-        !verdict.hold && !post.photo && maySelfPublish({ category: post.category ?? post.reports?.category });
+        !verdict.hold && !post.photo && (board || maySelfPublish({ category: post.category ?? post.reports?.category }));
       if (!publish && !verdict.hold) continue;
       const { error } = await admin
         .from(table)

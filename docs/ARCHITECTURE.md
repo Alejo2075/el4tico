@@ -53,3 +53,10 @@ Editors are rows in `public.editors`, added by the project owner:
 - Bedrock and S3 are billed outside the plan.
 - A new AWS account can have a Bedrock quota of zero. Ask AWS Support to restore the default
   quota for the screening model; until then every written post waits for the editor.
+
+## Board
+`debates`, `debate_members`, `debate_links` and `debate_messages`
+(`migrations/*_board_debates.sql`). Membership changes only through database functions, which
+check the host and the limits. There is no scheduler or live connection on this plan: the database
+refuses writes to a closed debate, old ones are deleted when a new one is opened, and an open room
+asks for new messages every 30 seconds while visible.

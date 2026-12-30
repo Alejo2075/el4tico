@@ -4,35 +4,50 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { field, kicker, primary, quiet, secondary, section, title } from "@/lib/ui";
 import { loadBackend, useSession } from "@/lib/use-session";
+import { refreshBoard } from "@/board/actions";
 import { refreshFeed } from "@/reports/actions";
 import type { Category } from "@/reports/catalog";
 import { reviewPhoto } from "@/reports/photo-actions";
 
-type Post = { table: "reports" | "replies"; id: number; body: string | null; category?: Category; status: string; reason?: string; photo?: string | null };
+type Table = "reports" | "replies" | "debates" | "debate_messages";
+type Post = { table: Table; id: number; body: string | null; category?: Category; status: string; reason?: string; photo?: string | null };
 type Tip = { id: number; kind: string; body: string; source_url: string | null };
-type Data = { editor: boolean; queue: Post[]; live: Post[]; tips: Tip[] };
+type Data = { editor: boolean; queue: Post[]; live: Post[]; reported: Post[]; tips: Tip[] };
+const kinds: Record<string, Table> = { report: "reports", reply: "replies", debate: "debates", message: "debate_messages" };
 
 async function load(): Promise<Data> {
   const client = await loadBackend();
   const editor = await client.from("editors").select("user_id");
-  if (!(editor.data as unknown[] | null)?.length) return { editor: false, queue: [], live: [], tips: [] };
-  const [reports, replies, live, reasons, tips] = await Promise.all([
+  if (!(editor.data as unknown[] | null)?.length) return { editor: false, queue: [], live: [], reported: [], tips: [] };
+  const [reports, replies, live, reasons, tips, debates, messages, reported] = await Promise.all([
     client.from("reports").select("id, category, body, status, photo").eq("status", "pending").order("created_at").limit(50),
     client.from("replies").select("id, body, status").eq("status", "pending").order("created_at").limit(50),
     client.from("reports").select("id, category, body, status, photo").eq("status", "published").order("created_at", { ascending: false }).limit(15),
     client.rpc("hold_reasons"),
     client.from("submissions").select("id, kind, body, source_url").order("created_at").limit(50),
+    client.from("debates").select("id, title, topic, status").eq("status", "pending").order("created_at").limit(50),
+    client.from("debate_messages").select("id, body, status").eq("status", "pending").order("created_at").limit(50),
+    client.rpc("reported_messages"),
   ]);
   const why = (reasons.data ?? []) as { kind: string; id: number; hold_reason: string }[];
   const posts = (rows: unknown, table: Post["table"]) =>
     ((rows ?? []) as Omit<Post, "table">[]).map((row) => ({
       ...row,
       table,
-      reason: why.find((r) => r.id === row.id && `${r.kind}s`.replace("replys", "replies") === table)?.hold_reason,
+      reason: why.find((r) => r.id === row.id && kinds[r.kind] === table)?.hold_reason,
     }));
   return {
     editor: true,
-    queue: [...posts(reports.data, "reports"), ...posts(replies.data, "replies")],
+    queue: [
+      ...posts(reports.data, "reports"),
+      ...posts(replies.data, "replies"),
+      ...posts(
+        ((debates.data ?? []) as { id: number; title: string; topic: string }[]).map((d) => ({ id: d.id, body: `${d.title} ${d.topic}`, status: "pending" })),
+        "debates",
+      ),
+      ...posts(messages.data, "debate_messages"),
+    ],
+    reported: posts(reported.data, "debate_messages"),
     live: posts(live.data, "reports"),
     tips: (tips.data ?? []) as Tip[],
   };
@@ -65,6 +80,7 @@ export function ReviewPanel({ dict }: { dict: Dictionary }) {
     const { error } = await result;
     setMessage(error ? dict.common.error : dict.common.saved);
     await refreshFeed();
+    await refreshBoard();
     await reload();
   }
 
@@ -108,7 +124,7 @@ export function ReviewPanel({ dict }: { dict: Dictionary }) {
       {posts.map((post) => (
         <li key={`${post.table}-${post.id}`} className="py-3">
           <p className={kicker}>
-            {post.category ? dict.categories[post.category] : dict.report.replies}
+            {post.category ? dict.categories[post.category] : post.table === "debates" ? text.debate : post.table === "debate_messages" ? text.message : dict.report.replies}
             {post.reason && <span className="text-accent"> · {post.reason}</span>}
           </p>
           <p className="break-words">{post.body ?? "—"}</p>
@@ -156,6 +172,13 @@ export function ReviewPanel({ dict }: { dict: Dictionary }) {
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {data.reported.length > 0 && (
+        <section className={section}>
+          <h2 className={kicker}>{text.reported}</h2>
+          {list(data.reported, false)}
         </section>
       )}
 

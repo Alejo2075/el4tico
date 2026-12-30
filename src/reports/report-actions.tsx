@@ -8,6 +8,7 @@ import type { Locale } from "@/i18n/locales";
 import { field, primary, quiet, secondary } from "@/lib/ui";
 import { loadBackend, useSession } from "@/lib/use-session";
 import { refreshFeed } from "./actions";
+import { toggleReaction, type Reaction } from "./react";
 
 type Props = { lang: Locale; dict: Dictionary; id: number; smsText: string };
 
@@ -18,16 +19,11 @@ export function ReportActions({ lang, dict, id, smsText }: Props) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
-  async function react(kind: "confirm" | "dispute" | "like") {
+  async function react(kind: Reaction) {
     setBusy(true);
     setMessage("");
     try {
-      const client = await loadBackend();
-      let { error, status } = await client.from("reactions").insert({ report_id: id, kind });
-      // A second press takes it back.
-      if (error?.code === "23505") {
-        ({ error, status } = await client.from("reactions").delete().eq("report_id", id).eq("kind", kind));
-      }
+      const { error, status } = await toggleReaction(id, kind);
       if (error) {
         setMessage(status === 0 ? dict.common.offline : error.message.includes("not_allowed") ? text.own : dict.common.error);
         return;
