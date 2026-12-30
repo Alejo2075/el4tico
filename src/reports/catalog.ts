@@ -1,5 +1,6 @@
 // Mirrors the check constraints and review rules in migrations/.
 export const categoryGroups = {
+  community: ["general"],
   services: ["electricity", "water", "internet", "transport", "supplies", "health"],
   crisis: ["strike_damage", "urgent_help", "shelter"],
   rights: ["protest", "detention", "abuse", "harassment"],

@@ -1,7 +1,7 @@
 import { pageDictionary } from "@/i18n/page-dictionary";
 import { kicker } from "@/lib/ui";
 import { Composer } from "@/reports/composer";
-import { getAlerts, getReports } from "@/reports/feed";
+import { getAlerts, getDebates, getReports } from "@/reports/feed";
 import { FeedView } from "@/reports/feed-view";
 
 export default async function FeedPage({ params }: PageProps<"/[lang]">) {
@@ -9,12 +9,12 @@ export default async function FeedPage({ params }: PageProps<"/[lang]">) {
 
   let data;
   try {
-    data = await Promise.all([getReports(), getAlerts()]);
+    data = await Promise.all([getReports(), getAlerts(), getDebates()]);
   } catch (error) {
     console.error(error);
   }
   if (!data) return <p role="alert">{dict.feed.error}</p>;
-  const [reports, alerts] = data;
+  const [reports, alerts, debates] = data;
 
   return (
     <>
@@ -29,7 +29,7 @@ export default async function FeedPage({ params }: PageProps<"/[lang]">) {
         </aside>
       ))}
       <Composer lang={lang} dict={dict} recent={reports} />
-      <FeedView reports={reports} lang={lang} dict={dict} />
+      <FeedView reports={reports} debates={debates.slice(0, 10)} lang={lang} dict={dict} />
     </>
   );
 }

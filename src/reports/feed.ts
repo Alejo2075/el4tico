@@ -1,5 +1,6 @@
 import { createClientFromEnv } from "@aws-amplifygen3/backend-client-js";
 import { unstable_cache } from "next/cache";
+import { debateColumns, type DebateSummary } from "@/board/columns";
 import { reportColumns, type Report } from "./catalog";
 
 export const feedTag = "reports";
@@ -58,5 +59,22 @@ export const getAlerts = unstable_cache(
         .limit(3),
     ),
   ["alerts"],
+  cache,
+);
+
+/** Listed debates that are still open. */
+export const getDebates = unstable_cache(
+  async () =>
+    rows<DebateSummary[]>(
+      await anonymous()
+        .from("debates")
+        .select(debateColumns)
+        .eq("status", "published")
+        .in("visibility", ["public", "request"])
+        .gt("closes_at", new Date().toISOString())
+        .order("created_at", { ascending: false })
+        .limit(30),
+    ),
+  ["debates"],
   cache,
 );

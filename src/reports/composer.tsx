@@ -31,14 +31,16 @@ export function Composer({ lang, dict, recent }: Props) {
   const text = dict.composer;
   const router = useRouter();
   const { session, userId } = useSession();
-  const [mode, setMode] = useState<Mode>("quick");
+  const [mode, setMode] = useState<Mode>("write");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [category, setCategory] = useState<Category | "">("");
+  const [category, setCategory] = useState<Category | "">("general");
   const [province, setProvince] = useState("");
   const [position, setPosition] = useState<Position | null>(null);
   const [alias, setAlias] = useState<string>();
   const [waiting, setWaiting] = useState(0);
+  // The timeline comes first: the rest of the form opens on the first tap.
+  const [open, setOpen] = useState(false);
   // Changes when the form is cleared, so that a late location answer is ignored.
   const draft = useRef(0);
 
@@ -149,6 +151,7 @@ export function Composer({ lang, dict, recent }: Props) {
       element.reset();
       draft.current += 1;
       setPosition(null);
+      setOpen(false);
     }
   }
 
@@ -169,7 +172,7 @@ export function Composer({ lang, dict, recent }: Props) {
 
   function choose(next: Mode) {
     setMode(next);
-    setCategory("");
+    setCategory(next === "write" ? "general" : "");
     setMessage("");
     setPosition(null);
     draft.current += 1;
@@ -191,7 +194,7 @@ export function Composer({ lang, dict, recent }: Props) {
   return (
     <section className="mb-6 border-b border-rule pb-6">
       <div className="flex gap-4" role="group">
-        {(["quick", "write"] as const).map((value) => (
+        {(["write", "quick"] as const).map((value) => (
           <button
             key={value}
             type="button"
@@ -203,83 +206,86 @@ export function Composer({ lang, dict, recent }: Props) {
           </button>
         ))}
       </div>
-      <p className="mt-2 text-sm text-muted">{mode === "quick" ? text.quickHint : text.writeHint}</p>
+      {(open || mode === "quick") && <p className="mt-2 text-sm text-muted">{mode === "quick" ? text.quickHint : text.writeHint}</p>}
 
       <form onSubmit={write} className="mt-3 space-y-3">
-        <div className="grid grid-cols-2 gap-3">
-          <label className="block text-sm">
-            {text.category}
-            <select required value={category} onChange={(e) => setCategory(e.target.value as Category)} className={field}>
-              <option value="">{dict.common.choose}</option>
-              {(Object.keys(shown) as CategoryGroup[]).map((group) => (
-                <optgroup key={group} label={dict.categoryGroups[group]}>
-                  {categoryGroups[group].map((value) => (
-                    <option key={value} value={value}>{dict.categories[value]}</option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
-          <label className="block text-sm">
-            {text.province}
-            <select required value={province} onChange={(e) => setProvince(e.target.value)} className={field}>
-              <option value="">{dict.common.choose}</option>
-              {Object.entries(provinces).map(([value, name]) => (
-                <option key={value} value={value}>{name}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        {similar && (
-          <p className="text-sm text-accent">
-            <Link href={`/${lang}/r/${similar.id}`} className="underline underline-offset-4">{text.similar}</Link>
-          </p>
+        {mode === "write" && (
+          <textarea name="body" required minLength={5} maxLength={500} rows={open ? 3 : 1} onFocus={() => setOpen(true)} aria-label={text.body} placeholder={text.body} className={`${field} text-base`} />
         )}
-
-        {alias && !(category && categoryGroups.rights.includes(category as never)) && (
-          <label className="flex items-center gap-2 text-sm">
-            <input ref={signature} type="checkbox" className="accent-accent" />
-            {text.sign} (@{alias})
-          </label>
-        )}
-
-        {mode === "quick" ? (
-          <div className="grid grid-cols-2 gap-3">
-            {(["out", "back"] as const).map((condition) => (
-              <button
-                key={condition}
-                type="button"
-                onClick={() => quick(condition)}
-                disabled={busy || !category || !province}
-                className={condition === "out" ? primary : secondary}
-              >
-                {dict.conditions[condition]}
-              </button>
-            ))}
-          </div>
-        ) : (
+        {(open || mode === "quick") && (
           <>
-            <label className="block text-sm">
-              {text.body}
-              <textarea name="body" required minLength={5} maxLength={500} rows={3} className={`${field} text-base`} />
-            </label>
-            {!(category && hidesLocation(category)) && (
+            <div className="grid grid-cols-2 gap-3">
               <label className="block text-sm">
-                {text.photo}
-                <input name="photo" type="file" accept="image/*" className={`${field} file:mr-3 file:border-0 file:bg-rule file:text-paper`} />
-                <span className="text-muted">{text.photoHint}</span>
+                {text.category}
+                <select required value={category} onChange={(e) => setCategory(e.target.value as Category)} className={field}>
+                  <option value="">{dict.common.choose}</option>
+                  {(Object.keys(shown) as CategoryGroup[]).map((group) => (
+                    <optgroup key={group} label={dict.categoryGroups[group]}>
+                      {categoryGroups[group].map((value) => (
+                        <option key={value} value={value}>{dict.categories[value]}</option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-sm">
+                {text.province}
+                <select required value={province} onChange={(e) => setProvince(e.target.value)} className={field}>
+                  <option value="">{dict.common.choose}</option>
+                  {Object.entries(provinces).map(([value, name]) => (
+                    <option key={value} value={value}>{name}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            {similar && (
+              <p className="text-sm text-accent">
+                <Link href={`/${lang}/r/${similar.id}`} className="underline underline-offset-4">{text.similar}</Link>
+              </p>
+            )}
+
+            {alias && !(category && categoryGroups.rights.includes(category as never)) && (
+              <label className="flex items-center gap-2 text-sm">
+                <input ref={signature} type="checkbox" className="accent-accent" />
+                {text.sign} (@{alias})
               </label>
             )}
-            <p className="text-sm text-muted">{text.warning}</p>
-            {!(category && hidesLocation(category)) && (
-              <button type="button" onClick={position ? () => setPosition(null) : locate} className={quiet}>
-                {position ? text.locationRemove : text.location}
-              </button>
+
+            {mode === "quick" ? (
+              <div className="grid grid-cols-2 gap-3">
+                {(["out", "back"] as const).map((condition) => (
+                  <button
+                    key={condition}
+                    type="button"
+                    onClick={() => quick(condition)}
+                    disabled={busy || !category || !province}
+                    className={condition === "out" ? primary : secondary}
+                  >
+                    {dict.conditions[condition]}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <>
+                {!(category && hidesLocation(category)) && (
+                  <label className="block text-sm">
+                    {text.photo}
+                    <input name="photo" type="file" accept="image/*" className={`${field} file:mr-3 file:border-0 file:bg-rule file:text-paper`} />
+                    <span className="text-muted">{text.photoHint}</span>
+                  </label>
+                )}
+                <p className="text-sm text-muted">{text.warning}</p>
+                {!(category && hidesLocation(category)) && (
+                  <button type="button" onClick={position ? () => setPosition(null) : locate} className={quiet}>
+                    {position ? text.locationRemove : text.location}
+                  </button>
+                )}
+                <div>
+                  <button type="submit" disabled={busy} className={primary}>{text.publish}</button>
+                </div>
+              </>
             )}
-            <div>
-              <button type="submit" disabled={busy} className={primary}>{text.publish}</button>
-            </div>
           </>
         )}
       </form>

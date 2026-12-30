@@ -13,6 +13,7 @@ export function Header({ lang, nav, switchLanguage }: Props) {
   const tabs = [
     { href: `/${lang}`, label: nav.feed },
     { href: `/${lang}/map`, label: nav.map },
+    { href: `/${lang}/board`, label: nav.board },
   ];
 
   return (
@@ -31,9 +32,9 @@ export function Header({ lang, nav, switchLanguage }: Props) {
           </Link>
         </div>
       </div>
-      <nav aria-label={nav.label} className="grid grid-cols-2">
+      <nav aria-label={nav.label} className="grid grid-cols-3">
         {tabs.map((tab) => {
-          const current = pathname === tab.href;
+          const current = pathname === tab.href || (tab.href.endsWith("/board") && pathname.startsWith(`${tab.href}/`));
           return (
             <Link
               key={tab.href}

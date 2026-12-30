@@ -14,7 +14,7 @@ import { deleteReport } from "@/reports/photo-actions";
 import { deleteAccount } from "./actions";
 
 type Profile = { username: string; xp: number; followers: number };
-type Note = { id: number; kind: keyof Dictionary["account"]["kinds"]; report_id: number | null; created_at: string; read_at: string | null };
+type Note = { id: number; kind: keyof Dictionary["account"]["kinds"]; report_id: number | null; debate_id: number | null; created_at: string; read_at: string | null };
 type Mine = { id: number; category: Category; body: string | null; condition: "out" | "back" | null; province: Province; status: string; created_at: string };
 type CheckIn = { token: string; state: "safe" | "help"; province: Province };
 type Data = { profile?: Profile; today: string[]; notes: Note[]; mine: Mine[]; checkIn?: CheckIn; editor: boolean };
@@ -26,7 +26,7 @@ async function load(): Promise<Data> {
   const [profile, today, notes, mine, checkIn, editor] = await Promise.all([
     client.rpc("my_profile"),
     client.from("xp_ledger").select("reason").eq("day", havanaDay()),
-    client.from("notifications").select("id, kind, report_id, created_at, read_at").order("created_at", { ascending: false }).limit(20),
+    client.from("notifications").select("id, kind, report_id, debate_id, created_at, read_at").order("created_at", { ascending: false }).limit(20),
     client.rpc("my_reports"),
     client.from("check_ins").select("token, state, province"),
     client.from("editors").select("user_id"),
@@ -202,7 +202,11 @@ export function AccountPanel({ lang, dict }: { lang: Locale; dict: Dictionary })
         <ul className="divide-y divide-rule">
           {data.notes.map((note) => (
             <li key={note.id} className={`py-2 ${note.read_at ? "text-muted" : ""}`}>
-              {note.report_id ? <Link href={`/${lang}/r/${note.report_id}`}>{text.kinds[note.kind]}</Link> : text.kinds[note.kind]}
+              {note.report_id || note.debate_id ? (
+                <Link href={note.debate_id ? `/${lang}/board/${note.debate_id}` : `/${lang}/r/${note.report_id}`}>{text.kinds[note.kind]}</Link>
+              ) : (
+                text.kinds[note.kind]
+              )}
               <span className="block text-sm text-muted">{when(lang, note.created_at)}</span>
             </li>
           ))}
