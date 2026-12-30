@@ -10,7 +10,14 @@ on 28 December 2026, protests, detentions and rights abuses.
 
 Stack: Next.js on AWS Amplify (hosting, Postgres, sign-in) with Amazon Bedrock and Amazon S3.
 
-Status: early development.
+Status: in development. Features: one-tap and written reports, confirmations and trust
+states, a light map, offline drafts, private "I am safe" links, official notices, an
+officials registry with sources, profiles, replies and daily missions.
+
+## Deployments
+
+- A pull request builds a preview with its own database; the link appears on the pull request.
+- Merging to `main` deploys to production.
 
 ## Run it locally
 
@@ -23,6 +30,7 @@ aws amplifygen3 local run
 
 The local backend and the app start together; open the URL it prints.
 Checks: `npm run lint && npm run typecheck && npm test && npm run build`.
+With the local backend running, `npm run check:db` checks the database access rules.
 
 - [Product](docs/PRODUCT.md)
 - [Architecture](docs/ARCHITECTURE.md)

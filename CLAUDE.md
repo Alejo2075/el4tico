@@ -25,6 +25,7 @@ aws amplifygen3 local migration create --description "..."  # new schema change
 aws amplifygen3 local migration apply
 aws amplifygen3 local db lint                               # audit access policies
 npm run lint && npm run typecheck && npm test && npm run build
+npm run check:db                                            # access rules, local backend running
 ```
 
 ## Database
@@ -61,6 +62,11 @@ No gradients, glassmorphism or oversized rounded cards. Mobile first and accessi
 - `main` is production. Work on `feat/*`, `fix/*` or `docs/*`; merge through pull requests.
 - Conventional commits, one logical change each.
 - Never commit `.secrets/`, `.env*` or keys.
+
+## Deployments
+The repository is connected to Amplify. A pull request deploys to `preview` with its own database
+branch; a push to `main` deploys to production. The Basic plan allows 10 backend branches, so
+delete the branch of a merged pull request (ask first: it deletes that branch's data).
 
 ## Autonomy
 Do without asking: commit, push feature branches, open pull requests, deploy to `preview`.

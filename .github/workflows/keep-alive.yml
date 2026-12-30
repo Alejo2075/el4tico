@@ -1,0 +1,16 @@
+# The Amplify Basic plan pauses a backend after 7 days without requests.
+name: Keep the backend awake
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  ping:
+    if: vars.SITE_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      # The registry page reads the database on every request.
+      - run: curl --fail --silent --show-error --output /dev/null "$SITE_URL/es/officials"
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}

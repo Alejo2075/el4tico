@@ -13,7 +13,9 @@
     "auth": {
       "appName": "el4tico",
       "emailAndPassword": {
-        "enabled": true
+        "enabled": true,
+        "minPasswordLength": 10,
+        "requireEmailVerification": true
       }
     }
   }

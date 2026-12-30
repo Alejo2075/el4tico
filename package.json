@@ -8,13 +8,17 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:db": "node scripts/check-db.mjs"
   },
   "dependencies": {
     "@aws-amplifygen3/auth-js": "^1.0.0",
     "@aws-amplifygen3/backend-client-js": "^1.0.0",
     "@aws-amplifygen3/db-js": "^1.0.0",
     "@aws-amplifygen3/postgrest-js": "^1.0.0",
+    "@aws-sdk/client-bedrock-runtime": "^3.1199.0",
+    "@aws-sdk/client-s3": "^3.1199.0",
+    "@aws-sdk/credential-providers": "^3.1199.0",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"

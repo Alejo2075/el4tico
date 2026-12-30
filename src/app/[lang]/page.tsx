@@ -1,12 +1,35 @@
 import { pageDictionary } from "@/i18n/page-dictionary";
+import { kicker } from "@/lib/ui";
+import { Composer } from "@/reports/composer";
+import { getAlerts, getReports } from "@/reports/feed";
+import { FeedView } from "@/reports/feed-view";
 
 export default async function FeedPage({ params }: PageProps<"/[lang]">) {
-  const { dict } = await pageDictionary(params);
+  const { lang, dict } = await pageDictionary(params);
+
+  let data;
+  try {
+    data = await Promise.all([getReports(), getAlerts()]);
+  } catch (error) {
+    console.error(error);
+  }
+  if (!data) return <p role="alert">{dict.feed.error}</p>;
+  const [reports, alerts] = data;
 
   return (
     <>
-      <h1 className="text-2xl font-bold">{dict.feed.title}</h1>
-      <p className="mt-4 text-muted">{dict.feed.empty}</p>
+      {alerts.map((alert) => (
+        <aside key={alert.id} className="mb-6 border-y border-accent py-3">
+          <p className={`${kicker} text-accent`}>{dict.feed.alerts}</p>
+          <h2 className="font-bold">{alert.title}</h2>
+          <p>{alert.body}</p>
+          <a href={alert.source_url} rel="noreferrer nofollow" className="text-sm underline underline-offset-4">
+            {dict.common.source}
+          </a>
+        </aside>
+      ))}
+      <Composer lang={lang} dict={dict} recent={reports} />
+      <FeedView reports={reports} lang={lang} dict={dict} />
     </>
   );
 }
